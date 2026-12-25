@@ -1,11 +1,8 @@
 package tray
 
-import (
-	"fyne.io/systray"
-)
-
 // Tray manages the system tray icon and interactions.
 type Tray struct {
+	backend           backend
 	menuItems         *MenuItems
 	version           string
 	sourceDisplayName string
@@ -18,6 +15,7 @@ type Tray struct {
 // New creates a new Tray manager with the given version string and source display name.
 func New(version string, sourceDisplayName string) *Tray {
 	return &Tray{
+		backend:           selectBackend(),
 		version:           version,
 		sourceDisplayName: sourceDisplayName,
 	}
@@ -46,20 +44,20 @@ func (t *Tray) SetOnQuit(fn func()) {
 // Run starts the system tray. This blocks until Quit is called.
 // onReady is called when the tray is initialized and ready.
 func (t *Tray) Run(onReady func()) {
-	systray.Run(func() {
+	t.backend.Run(func() {
 		// Set initial title
-		systray.SetTitle("")
-		systray.SetTooltip("Claude Usage - Loading...")
+		t.backend.SetTitle("")
+		t.backend.SetTooltip("Claude Usage - Loading...")
 
 		// Setup menu with version and source
-		t.menuItems = SetupMenu(t.version, t.sourceDisplayName)
+		t.menuItems = SetupMenu(t.backend, t.version, t.sourceDisplayName)
 
 		// Handle menu events
 		HandleMenuEvents(t.menuItems, t.onRefresh, t.onUpdate, t.onSourceToggle, func() {
 			if t.onQuit != nil {
 				t.onQuit()
 			}
-			systray.Quit()
+			t.backend.Quit()
 		})
 
 		// Call ready callback
@@ -89,17 +87,17 @@ func (t *Tray) UpdateSourceToggle(sourceDisplayName string) {
 
 // SetIcon sets the tray icon from PNG bytes.
 func (t *Tray) SetIcon(iconBytes []byte) {
-	systray.SetIcon(iconBytes)
+	t.backend.SetIcon(iconBytes)
 }
 
 // SetTooltip sets the tray tooltip text.
 func (t *Tray) SetTooltip(text string) {
-	systray.SetTooltip(text)
+	t.backend.SetTooltip(text)
 }
 
 // Quit exits the system tray.
 func (t *Tray) Quit() {
-	systray.Quit()
+	t.backend.Quit()
 }
 
 // SetUpdateComplete marks the update as complete and changes the menu item text.

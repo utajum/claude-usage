@@ -2,8 +2,6 @@ package tray
 
 import (
 	"runtime"
-
-	"fyne.io/systray"
 )
 
 // macOSUsageRows is the number of disabled menu rows reserved for the usage
@@ -13,19 +11,19 @@ const macOSUsageRows = menuMaxLines
 
 // MenuItems holds references to menu items for updating.
 type MenuItems struct {
-	Usage        []*systray.MenuItem // Disabled usage-info rows, only populated on macOS
-	Version      *systray.MenuItem
-	Refresh      *systray.MenuItem
-	Update       *systray.MenuItem
-	SourceToggle *systray.MenuItem // Only populated on Linux
-	Quit         *systray.MenuItem
+	Usage        []menuItem // Disabled usage-info rows, only populated on macOS
+	Version      menuItem
+	Refresh      menuItem
+	Update       menuItem
+	SourceToggle menuItem // Only populated on Linux
+	Quit         menuItem
 }
 
 // SetupMenu creates the tray menu with Version display, Refresh, Update, and Quit options.
 // The version parameter is displayed as a non-clickable menu item.
 // The sourceDisplayName is the current source ("Claude Code" or "OpenCode").
 // Returns the menu items for event handling.
-func SetupMenu(version string, sourceDisplayName string) *MenuItems {
+func SetupMenu(b backend, version string, sourceDisplayName string) *MenuItems {
 	items := &MenuItems{}
 
 	// Usage info rows - macOS only. On macOS the tray tooltip (used on Linux to
@@ -34,40 +32,40 @@ func SetupMenu(version string, sourceDisplayName string) *MenuItems {
 	// disabled menu rows at the top of the menu instead. They start hidden and
 	// are populated by UpdateUsage once stats are available.
 	if runtime.GOOS == "darwin" {
-		items.Usage = make([]*systray.MenuItem, macOSUsageRows)
+		items.Usage = make([]menuItem, macOSUsageRows)
 		for i := range items.Usage {
-			row := systray.AddMenuItem("", "")
+			row := b.AddMenuItem("", "")
 			row.Disable()
 			row.Hide()
 			items.Usage[i] = row
 		}
-		systray.AddSeparator()
+		b.AddSeparator()
 	}
 
 	// Version display (disabled/grayed out - not clickable)
-	items.Version = systray.AddMenuItem("Version: "+version, "Current application version")
+	items.Version = b.AddMenuItem("Version: "+version, "Current application version")
 	items.Version.Disable()
 
 	// Separator
-	systray.AddSeparator()
+	b.AddSeparator()
 
 	// Refresh option
-	items.Refresh = systray.AddMenuItem("Refresh", "Refresh usage statistics")
+	items.Refresh = b.AddMenuItem("Refresh", "Refresh usage statistics")
 
 	// Update option
-	items.Update = systray.AddMenuItem("Update", "Download and install the latest version")
+	items.Update = b.AddMenuItem("Update", "Download and install the latest version")
 
 	// Source toggle - Linux only
 	if runtime.GOOS == "linux" {
-		systray.AddSeparator()
-		items.SourceToggle = systray.AddMenuItem("Source: "+sourceDisplayName, "Toggle between Claude Code and OpenCode")
+		b.AddSeparator()
+		items.SourceToggle = b.AddMenuItem("Source: "+sourceDisplayName, "Toggle between Claude Code and OpenCode")
 	}
 
 	// Separator
-	systray.AddSeparator()
+	b.AddSeparator()
 
 	// Quit option
-	items.Quit = systray.AddMenuItem("Quit", "Exit Claude Usage")
+	items.Quit = b.AddMenuItem("Quit", "Exit Claude Usage")
 
 	return items
 }
@@ -105,19 +103,19 @@ func HandleMenuEvents(items *MenuItems, onRefresh, onUpdate, onSourceToggle, onQ
 			// Build select cases dynamically based on available menu items
 			if items.SourceToggle != nil {
 				select {
-				case <-items.Refresh.ClickedCh:
+				case <-items.Refresh.Clicked():
 					if onRefresh != nil {
 						onRefresh()
 					}
-				case <-items.Update.ClickedCh:
+				case <-items.Update.Clicked():
 					if onUpdate != nil {
 						onUpdate()
 					}
-				case <-items.SourceToggle.ClickedCh:
+				case <-items.SourceToggle.Clicked():
 					if onSourceToggle != nil {
 						onSourceToggle()
 					}
-				case <-items.Quit.ClickedCh:
+				case <-items.Quit.Clicked():
 					if onQuit != nil {
 						onQuit()
 					}
@@ -125,15 +123,15 @@ func HandleMenuEvents(items *MenuItems, onRefresh, onUpdate, onSourceToggle, onQ
 				}
 			} else {
 				select {
-				case <-items.Refresh.ClickedCh:
+				case <-items.Refresh.Clicked():
 					if onRefresh != nil {
 						onRefresh()
 					}
-				case <-items.Update.ClickedCh:
+				case <-items.Update.Clicked():
 					if onUpdate != nil {
 						onUpdate()
 					}
-				case <-items.Quit.ClickedCh:
+				case <-items.Quit.Clicked():
 					if onQuit != nil {
 						onQuit()
 					}
