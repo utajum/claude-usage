@@ -79,8 +79,19 @@
   ├─ [OK] Cinnamon
   ├─ [OK] MATE
   ├─ [OK] Budgie
-  └─ [OK] Any DE supporting StatusNotifierItem
+  ├─ [OK] awesome, Openbox/Fluxbox/IceWM + tint2/stalonetray, i3bar, dwm (XEmbed)
+  └─ [OK] Any DE supporting StatusNotifierItem or the X11 system tray (XEmbed)
 ```
+
+Two tray protocols are supported on Linux and picked automatically at startup:
+
+| Protocol | Used when | Desktops |
+|----------|-----------|----------|
+| StatusNotifierItem (D-Bus) | a `org.kde.StatusNotifierWatcher` is running | KDE, GNOME + AppIndicator, XFCE, Cinnamon, MATE, Budgie, waybar... |
+| XEmbed (X11 system tray) | no StatusNotifierItem host, but an X11 tray is running | awesome, Openbox/Fluxbox/IceWM with tint2 or stalonetray, i3bar, dwm... |
+
+If neither is found within 10 seconds of startup, StatusNotifierItem is used (the icon appears as soon as a host starts).
+Override the detection with the `CLAUDE_USAGE_TRAY` environment variable: `auto` (default), `sni` or `xembed`.
 
 ---
 
@@ -383,9 +394,11 @@ Or via System Settings → General → Login Items
 
 ```
 LINUX:
-├─ Verify DE supports StatusNotifierItem
+├─ Check the startup log: "Tray backend: ..." shows the protocol in use
+├─ Verify a tray is running (StatusNotifierItem host or X11 system tray)
 ├─ GNOME: Install AppIndicator extension
-└─ Check system tray is enabled
+├─ awesome: make sure your wibar contains wibox.widget.systray()
+└─ Force a protocol: CLAUDE_USAGE_TRAY=xembed (or sni) claude-usage
 
 WINDOWS:
 ├─ Check system tray overflow area (click ^ arrow)
